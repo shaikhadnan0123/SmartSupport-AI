@@ -7,7 +7,14 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from dotenv import load_dotenv
+
+try:
+    from dotenv import load_dotenv
+except ImportError:
+
+    def load_dotenv(*_args: Any, **_kwargs: Any) -> bool:
+        """No-op fallback when python-dotenv is unavailable."""
+        return False
 
 
 def get_project_root() -> Path:

@@ -10,6 +10,7 @@ import json
 import sys
 import types
 from pathlib import Path
+from typing import Any
 from unittest.mock import MagicMock
 
 import joblib
@@ -411,3 +412,46 @@ def test_streamlit_app_imports_cleanly_with_mocked_streamlit(
 
     fake_st.warning.assert_any_call(DEMO_PII_BANNER)
     assert fake_st.tabs.call_args is not None
+
+
+def test_config_and_demo_import_when_dotenv_unavailable(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Ensure smartsupport.config and smartsupport.demo import if python-dotenv is missing."""
+    import builtins
+
+    import smartsupport
+
+    real_import = builtins.__import__
+    orig_config = sys.modules.get("smartsupport.config")
+    orig_demo = sys.modules.get("smartsupport.demo")
+
+    def block_dotenv(
+        name: str,
+        globals_dict: dict[str, Any] | None = None,
+        locals_dict: dict[str, Any] | None = None,
+        fromlist: tuple[str, ...] = (),
+        level: int = 0,
+    ) -> Any:
+        if name == "dotenv" or name.startswith("dotenv."):
+            raise ImportError("Simulated missing python-dotenv")
+        return real_import(name, globals_dict, locals_dict, fromlist, level)
+
+    monkeypatch.delitem(sys.modules, "dotenv", raising=False)
+    monkeypatch.delitem(sys.modules, "smartsupport.config", raising=False)
+    monkeypatch.delitem(sys.modules, "smartsupport.demo", raising=False)
+    monkeypatch.setattr(builtins, "__import__", block_dotenv)
+
+    cfg_mod = importlib.import_module("smartsupport.config")
+    demo_mod = importlib.import_module("smartsupport.demo")
+
+    assert cfg_mod.load_dotenv(dotenv_path=tmp_path / ".env") is False
+    assert cfg_mod.load_project_env(tmp_path / "missing.env") is None
+    assert cfg_mod.get_project_root().is_dir()
+    assert hasattr(demo_mod, "load_demo_predictor")
+
+    if orig_config is not None:
+        monkeypatch.setattr(smartsupport, "config", orig_config, raising=False)
+    if orig_demo is not None:
+        monkeypatch.setattr(smartsupport, "demo", orig_demo, raising=False)

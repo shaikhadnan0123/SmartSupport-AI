@@ -1,0 +1,11 @@
+# Slim runtime dependencies for the Streamlit Community Cloud demo (Python 3.12).
+# Excludes torch, transformers, sentence-transformers, onnxruntime, mlflow, and Azure SDKs.
+streamlit>=1.40.0,<2.0.0
+scikit-learn==1.10.0
+joblib==1.6.0
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.2
+huggingface-hub==2.8.0
+PyYAML==6.0.5
+python-dotenv==1.2.5

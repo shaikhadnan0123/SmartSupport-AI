@@ -39,16 +39,51 @@ class InMemoryRateLimiter:
             dq.append(now)
 
 
-def verify_api_key(x_api_key: str | None = Header(default=None)) -> None:
-    """Enforce X-API-Key header when SMARTSUPPORT_API_KEY is configured."""
-    expected = os.environ.get("SMARTSUPPORT_API_KEY", "").strip()
+def _resolve_configured_secret(env_vars: tuple[str, ...]) -> str:
+    """Return the first non-empty stripped secret from ordered environment variables."""
+    for name in env_vars:
+        value = os.environ.get(name, "").strip()
+        if value:
+            return value
+    return ""
+
+
+def _verify_header_against_env(
+    x_api_key: str | None,
+    env_vars: tuple[str, ...],
+    error_message: str,
+) -> None:
+    """Enforce constant-time X-API-Key validation when a matching env secret is set."""
+    expected = _resolve_configured_secret(env_vars)
     if not expected:
         return
     if not x_api_key or not hmac.compare_digest(x_api_key, expected):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or missing X-API-Key header.",
+            detail={
+                "code": "unauthorized",
+                "message": error_message,
+                "details": None,
+            },
         )
+
+
+def verify_api_key(x_api_key: str | None = Header(default=None)) -> None:
+    """Enforce X-API-Key header when SMARTSUPPORT_API_KEY is configured."""
+    _verify_header_against_env(
+        x_api_key=x_api_key,
+        env_vars=("SMARTSUPPORT_API_KEY",),
+        error_message="Invalid or missing X-API-Key header.",
+    )
+
+
+def verify_admin_key(x_api_key: str | None = Header(default=None)) -> None:
+    """Enforce admin X-API-Key via SMARTSUPPORT_ADMIN_KEY (fallback: SMARTSUPPORT_API_KEY)."""
+    _verify_header_against_env(
+        x_api_key=x_api_key,
+        env_vars=("SMARTSUPPORT_ADMIN_KEY", "SMARTSUPPORT_API_KEY"),
+        error_message="Invalid or missing admin X-API-Key header.",
+    )
 
 
 def client_identifier(request: Request) -> str:

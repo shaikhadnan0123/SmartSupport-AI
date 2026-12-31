@@ -13,8 +13,10 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, File, HTTPException, Request, UploadFile, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
+from pydantic import ValidationError
 
 from smartsupport.api.dashboard import DASHBOARD_HTML
 from smartsupport.api.schemas import (
@@ -26,7 +28,12 @@ from smartsupport.api.schemas import (
     TicketPredictRequest,
     TicketPredictResponse,
 )
-from smartsupport.api.security import InMemoryRateLimiter, client_identifier, verify_api_key
+from smartsupport.api.security import (
+    InMemoryRateLimiter,
+    client_identifier,
+    verify_admin_key,
+    verify_api_key,
+)
 from smartsupport.config import get_project_root, load_project_env
 from smartsupport.modeling.predictor import SmartSupportPredictor
 from smartsupport.monitoring.drift import compute_drift_report
@@ -59,29 +66,57 @@ def create_app(
     """Create and configure the FastAPI application with injectable components."""
     load_project_env()
     root = get_project_root()
-    default_champ = root / "reports" / "models" / "champions.json"
-    champ_file = champions_path or Path(
-        os.environ.get("SMARTSUPPORT_CHAMPIONS_PATH", str(default_champ))
+    portable_champ = root / "dist" / "hf-model" / "champions.json"
+    default_champ = (
+        portable_champ
+        if portable_champ.exists()
+        else (root / "reports" / "models" / "champions.json")
     )
+    env_champ = os.environ.get("SMARTSUPPORT_CHAMPIONS_PATH", "").strip()
+    champ_file = champions_path or (Path(env_champ) if env_champ else default_champ)
+
+    model_repo = os.environ.get("SMARTSUPPORT_MODEL_REPO", "").strip()
+    model_revision = os.environ.get("SMARTSUPPORT_MODEL_REVISION", "").strip() or None
+    model_cache_raw = os.environ.get("SMARTSUPPORT_MODEL_CACHE_DIR", "").strip()
+    model_cache_dir = Path(model_cache_raw) if model_cache_raw else None
+    hf_token = os.environ.get("HF_TOKEN", "").strip() or None
+
     lb_file = leaderboard_path or (root / "reports" / "models" / "model_ladder_results.json")
     drift_file = drift_baseline_path or (root / "reports" / "drift" / "baseline_stats.json")
     q_conf_threshold = float(os.environ.get("SMARTSUPPORT_QUEUE_CONF_THRESHOLD", "0.45"))
     p_conf_threshold = float(os.environ.get("SMARTSUPPORT_PRIORITY_CONF_THRESHOLD", "0.52"))
 
     active_predictor = predictor
-    if active_predictor is None and champ_file.exists():
-        try:
-            active_predictor = SmartSupportPredictor.from_champion_manifest(
-                champ_file,
-                queue_confidence_threshold=q_conf_threshold,
-                priority_confidence_threshold=p_conf_threshold,
-            )
-        except FileNotFoundError as exc:
-            logger.warning(
-                "Champion manifest found at %s, but model artifact weights are unavailable: %s",
-                champ_file,
-                exc,
-            )
+    if active_predictor is None:
+        if champions_path is None and model_repo:
+            try:
+                active_predictor = SmartSupportPredictor.from_huggingface_hub(
+                    repo_id=model_repo,
+                    revision=model_revision,
+                    cache_dir=model_cache_dir,
+                    token=hf_token,
+                    queue_confidence_threshold=q_conf_threshold,
+                    priority_confidence_threshold=p_conf_threshold,
+                )
+            except FileNotFoundError as exc:
+                logger.warning(
+                    "Configured HF model repo '%s' missing artifacts: %s",
+                    model_repo,
+                    exc,
+                )
+        elif champ_file.exists():
+            try:
+                active_predictor = SmartSupportPredictor.from_champion_manifest(
+                    champ_file,
+                    queue_confidence_threshold=q_conf_threshold,
+                    priority_confidence_threshold=p_conf_threshold,
+                )
+            except FileNotFoundError as exc:
+                logger.warning(
+                    "Champion manifest found at %s, but model artifact weights are unavailable: %s",
+                    champ_file,
+                    exc,
+                )
 
     active_store = store or TicketLogStore()
     active_enrichment = enrichment_service or TicketEnrichmentService()
@@ -100,11 +135,116 @@ def create_app(
         ),
     )
 
-    cors_origins = [
-        o.strip()
-        for o in os.environ.get("SMARTSUPPORT_CORS_ORIGINS", "*").split(",")
-        if o.strip()
-    ]
+    default_cors_origins = ["http://localhost:8000", "http://127.0.0.1:8000"]
+    status_to_error_code = {
+        400: "bad_request",
+        401: "unauthorized",
+        403: "forbidden",
+        404: "not_found",
+        413: "payload_too_large",
+        422: "validation_error",
+        429: "rate_limit_exceeded",
+        503: "service_unavailable",
+    }
+
+    def _error_payload(
+        code: str,
+        message: str,
+        details: object | None = None,
+    ) -> dict[str, Any]:
+        return {"error": {"code": code, "message": message, "details": details}}
+
+    def _resolve_cors_origins() -> list[str]:
+        raw = os.environ.get("SMARTSUPPORT_CORS_ORIGINS", "")
+        parsed = [origin.strip() for origin in raw.split(",") if origin.strip()]
+        filtered: list[str] = []
+        for origin in parsed:
+            if origin == "*":
+                logging.getLogger(__name__).warning(
+                    "Ignoring wildcard '*' in SMARTSUPPORT_CORS_ORIGINS; use explicit origins."
+                )
+                continue
+            filtered.append(origin)
+        return filtered or default_cors_origins
+
+    def _positive_int_env(name: str, default: int) -> int:
+        raw = os.environ.get(name, "").strip()
+        if not raw:
+            return default
+        try:
+            value = int(raw)
+        except ValueError:
+            return default
+        return value if value > 0 else default
+
+    def _is_predictor_ready() -> bool:
+        pred = api.state.predictor
+        if pred is None:
+            return False
+        queue_pred = getattr(pred, "queue_predictor", None)
+        priority_pred = getattr(pred, "priority_predictor", None)
+        return bool(
+            queue_pred is not None
+            and getattr(queue_pred, "labels", None)
+            and priority_pred is not None
+            and getattr(priority_pred, "labels", None)
+        )
+
+    @api.exception_handler(HTTPException)
+    async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONResponse:
+        default_code = status_to_error_code.get(exc.status_code, f"http_{exc.status_code}")
+        if isinstance(exc.detail, dict) and "code" in exc.detail:
+            code = str(exc.detail.get("code") or default_code)
+            message = str(exc.detail.get("message") or "Request failed.")
+            details = exc.detail.get("details")
+        else:
+            code = default_code
+            message = str(exc.detail) if exc.detail is not None else "Request failed."
+            details = None
+        return JSONResponse(
+            status_code=exc.status_code,
+            content=_error_payload(code=code, message=message, details=details),
+            headers=exc.headers,
+        )
+
+    @api.exception_handler(RequestValidationError)
+    async def validation_exception_handler(
+        _request: Request,
+        exc: RequestValidationError,
+    ) -> JSONResponse:
+        cleaned_errors = [
+            {
+                "loc": [str(part) for part in err.get("loc", ())],
+                "msg": str(err.get("msg", "")),
+                "type": str(err.get("type", "")),
+            }
+            for err in exc.errors()
+        ]
+        return JSONResponse(
+            status_code=422,
+            content=_error_payload(
+                code="validation_error",
+                message="Request validation failed.",
+                details=cleaned_errors,
+            ),
+        )
+
+    @api.exception_handler(Exception)
+    async def unhandled_exception_handler(_request: Request, exc: Exception) -> JSONResponse:
+        logging.getLogger(__name__).exception(
+            "Unhandled exception in SmartSupport API.",
+            exc_info=exc,
+        )
+        return JSONResponse(
+            status_code=500,
+            content=_error_payload(
+                code="internal_server_error",
+                message="An unexpected internal error occurred.",
+                details=None,
+            ),
+        )
+
+    cors_origins = _resolve_cors_origins()
     api.add_middleware(
         CORSMiddleware,
         allow_origins=cors_origins,
@@ -237,30 +377,41 @@ def create_app(
         return DASHBOARD_HTML
 
     @api.get("/health")
-    def health() -> dict[str, Any]:
-        loaded = api.state.predictor is not None
+    def health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @api.get("/ready")
+    def ready() -> dict[str, Any]:
+        if not _is_predictor_ready():
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={
+                    "code": "models_not_ready",
+                    "message": "Champion queue and priority models are not loaded.",
+                    "details": None,
+                },
+            )
+        pred = api.state.predictor
         return {
-            "status": "ok" if loaded else "degraded",
-            "models_loaded": loaded,
+            "status": "ready",
+            "models_loaded": True,
             "queue_model": (
-                f"{api.state.predictor.queue_predictor.model_name}:v{api.state.predictor.queue_predictor.model_version}"
-                if loaded
-                else None
+                f"{pred.queue_predictor.model_name}:v{pred.queue_predictor.model_version}"
             ),
             "priority_model": (
-                f"{api.state.predictor.priority_predictor.model_name}:v{api.state.predictor.priority_predictor.model_version}"
-                if loaded
-                else None
+                f"{pred.priority_predictor.model_name}:v{pred.priority_predictor.model_version}"
             ),
         }
 
-    @api.get("/model-info")
-    def model_info() -> dict[str, Any]:
+    @api.get("/model-info", dependencies=[Depends(verify_admin_key)])
+    def model_info(request: Request) -> dict[str, Any]:
+        api.state.limiter.check(client_identifier(request))
         pred = _require_predictor()
-        champions = _load_json_if_exists(api.state.champions_file) or {}
+        champions = pred.loaded_manifest or _load_json_if_exists(api.state.champions_file) or {}
         leaderboard = _load_json_if_exists(api.state.leaderboard_file) or []
         return {
             "active_champions": {
+                "model_source": pred.model_source,
                 "queue": {
                     "model_name": pred.queue_predictor.model_name,
                     "model_version": pred.queue_predictor.model_version,
@@ -315,33 +466,104 @@ def create_app(
         file: Annotated[UploadFile, File(...)],
     ) -> BatchPredictResponse:
         api.state.limiter.check(client_identifier(request))
-        raw_bytes = await file.read()
-        text = raw_bytes.decode("utf-8-sig", errors="replace")
-        reader = csv.DictReader(io.StringIO(text))
-        items: list[TicketPredictRequest] = []
-        for row in reader:
-            body_val = (row.get("body") or "").strip()
-            if not body_val:
-                continue
-            subj_val = (row.get("subject") or "").strip() or None
-            age_raw = row.get("ticket_age_hours")
-            age_val = float(age_raw) if age_raw else 0.0
-            items.append(
-                TicketPredictRequest(subject=subj_val, body=body_val, ticket_age_hours=age_val)
-            )
-            if len(items) >= 50:
+        max_bytes = _positive_int_env("SMARTSUPPORT_CSV_MAX_BYTES", 524288)
+        max_rows = _positive_int_env("SMARTSUPPORT_CSV_MAX_ROWS", 50)
+
+        chunks: list[bytes] = []
+        total_bytes = 0
+        chunk_size = min(65536, max_bytes + 1)
+        while True:
+            chunk = await file.read(chunk_size)
+            if not chunk:
                 break
+            total_bytes += len(chunk)
+            if total_bytes > max_bytes:
+                raise HTTPException(
+                    status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                    detail={
+                        "code": "csv_too_large",
+                        "message": (
+                            f"CSV upload exceeds maximum allowed size of {max_bytes} bytes."
+                        ),
+                        "details": {"max_bytes": max_bytes},
+                    },
+                )
+            chunks.append(chunk)
+
+        text = b"".join(chunks).decode("utf-8-sig", errors="replace")
+        reader = csv.DictReader(io.StringIO(text))
+        if not reader.fieldnames or "body" not in reader.fieldnames:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail={
+                    "code": "invalid_csv_header",
+                    "message": "CSV must include a 'body' header column.",
+                    "details": {"fieldnames": reader.fieldnames or []},
+                },
+            )
+
+        items: list[TicketPredictRequest] = []
+        errors: list[dict[str, object]] = []
+        total_rows_seen = 0
+        truncated = False
+
+        for row_idx, row in enumerate(reader, start=1):
+            total_rows_seen += 1
+            if len(items) >= max_rows:
+                truncated = True
+                continue
+            body_val = (row.get("body") or "").strip()
+            subj_val = (row.get("subject") or "").strip() or None
+            age_raw = (row.get("ticket_age_hours") or "").strip()
+            try:
+                age_val = float(age_raw) if age_raw else 0.0
+            except ValueError:
+                errors.append(
+                    {
+                        "row": row_idx,
+                        "message": f"Invalid numeric ticket_age_hours: {age_raw!r}.",
+                    }
+                )
+                continue
+            if age_val != age_val or age_val in (float("inf"), float("-inf")):
+                errors.append(
+                    {
+                        "row": row_idx,
+                        "message": "ticket_age_hours must be a finite number.",
+                    }
+                )
+                continue
+            try:
+                items.append(
+                    TicketPredictRequest(
+                        subject=subj_val,
+                        body=body_val,
+                        ticket_age_hours=age_val,
+                    )
+                )
+            except ValidationError as exc:
+                err_msg = exc.errors()[0]["msg"] if exc.errors() else "Invalid row values."
+                errors.append({"row": row_idx, "message": str(err_msg)})
+
         if not items:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="CSV contained no valid rows with a non-empty 'body' column.",
+                detail={
+                    "code": "no_valid_csv_rows",
+                    "message": "CSV contained no valid rows with a usable 'body' value.",
+                    "details": {"total_rows_seen": total_rows_seen, "errors": errors},
+                },
             )
+
         t0 = time.perf_counter()
         results = [_run_single_prediction(item) for item in items]
         return BatchPredictResponse(
             count=len(results),
             total_latency_ms=round((time.perf_counter() - t0) * 1000.0, 3),
             predictions=results,
+            truncated=truncated,
+            total_rows_seen=total_rows_seen,
+            errors=errors,
         )
 
     @api.post(
@@ -349,31 +571,95 @@ def create_app(
         response_model=AgentFeedbackResponse,
         dependencies=[Depends(verify_api_key)],
     )
-    def submit_feedback(payload: AgentFeedbackRequest) -> AgentFeedbackResponse:
-        if not payload.corrected_queue and not payload.corrected_priority:
+    def submit_feedback(
+        request: Request,
+        payload: AgentFeedbackRequest,
+    ) -> AgentFeedbackResponse:
+        api.state.limiter.check(client_identifier(request))
+        corrected_queue = (
+            payload.corrected_queue.strip() if payload.corrected_queue is not None else None
+        ) or None
+        corrected_priority = (
+            payload.corrected_priority.strip() if payload.corrected_priority is not None else None
+        ) or None
+
+        if not corrected_queue and not corrected_priority:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Provide at least one of corrected_queue or corrected_priority.",
+                detail={
+                    "code": "empty_feedback",
+                    "message": "Provide at least one of corrected_queue or corrected_priority.",
+                    "details": None,
+                },
             )
+
+        if not _is_predictor_ready():
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={
+                    "code": "models_not_ready",
+                    "message": "Champion models must be loaded to validate feedback labels.",
+                    "details": None,
+                },
+            )
+
+        allowed_queues = list(api.state.predictor.queue_predictor.labels)
+        allowed_priorities = list(api.state.predictor.priority_predictor.labels)
+        invalid_fields: list[dict[str, object]] = []
+        if corrected_queue is not None and corrected_queue not in allowed_queues:
+            invalid_fields.append(
+                {
+                    "field": "corrected_queue",
+                    "value": corrected_queue,
+                    "allowed_labels": allowed_queues,
+                }
+            )
+        if corrected_priority is not None and corrected_priority not in allowed_priorities:
+            invalid_fields.append(
+                {
+                    "field": "corrected_priority",
+                    "value": corrected_priority,
+                    "allowed_labels": allowed_priorities,
+                }
+            )
+        if invalid_fields:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail={
+                    "code": "invalid_feedback_label",
+                    "message": "Corrected label does not match active champion labels.",
+                    "details": {"invalid_fields": invalid_fields},
+                },
+            )
+
         try:
             saved = api.state.store.save_feedback(
                 prediction_id=payload.prediction_id,
-                corrected_queue=payload.corrected_queue,
-                corrected_priority=payload.corrected_priority,
+                corrected_queue=corrected_queue,
+                corrected_priority=corrected_priority,
                 reviewer_id=payload.reviewer_id,
                 agent_notes=payload.agent_notes,
             )
         except KeyError as exc:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail={
+                    "code": "prediction_not_found",
+                    "message": str(exc),
+                    "details": {"prediction_id": payload.prediction_id},
+                },
+            ) from exc
         return AgentFeedbackResponse(**saved)
 
-    @api.get("/feedback/export", dependencies=[Depends(verify_api_key)])
-    def export_feedback() -> dict[str, Any]:
+    @api.get("/feedback/export", dependencies=[Depends(verify_admin_key)])
+    def export_feedback(request: Request) -> dict[str, Any]:
+        api.state.limiter.check(client_identifier(request))
         rows = api.state.store.fetch_feedback_dataset()
         return {"count": len(rows), "records": rows}
 
-    @api.get("/metrics/summary")
-    def metrics_summary() -> dict[str, Any]:
+    @api.get("/metrics/summary", dependencies=[Depends(verify_admin_key)])
+    def metrics_summary(request: Request) -> dict[str, Any]:
+        api.state.limiter.check(client_identifier(request))
         stats = api.state.store.get_summary_stats()
         recent = api.state.store.fetch_recent_predictions(limit=200)
         baseline = _load_json_if_exists(api.state.drift_baseline_file)
@@ -385,7 +671,6 @@ def create_app(
         return {
             "stats": stats,
             "drift": drift,
-            "recent_predictions": recent[:10],
         }
 
     return api

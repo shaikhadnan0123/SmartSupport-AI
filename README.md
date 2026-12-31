@@ -71,12 +71,53 @@ uv run python scripts/run_api.py
 ### 5. Run Tests, Linter, Promotion Gate & Drift Report
 
 ```bash
-uv run ruff check src scripts tests
+uv run ruff check src scripts tests streamlit_app.py
 uv run pytest -v
 uv run python scripts/evaluate_gate.py --task queue
 uv run python scripts/evaluate_gate.py --task priority
 uv run python scripts/run_drift_report.py
 ```
+
+## Public Demo Deployment — Streamlit Community Cloud
+
+SmartSupport AI separates its **public portfolio demo** from its **enterprise API layer**:
+
+- **FastAPI (`src/smartsupport/api/app.py`):** Enterprise REST API with `/health`, `/ready`, admin-key protection on `/metrics/summary`, `/model-info`, and `/feedback/export`, bounded CSV upload, explicit CORS, structured JSON errors, and persistent SQLite/PostgreSQL logging.
+- **Streamlit (`streamlit_app.py`):** Free public interactive demo powered by the slim dependencies in [requirements.txt](requirements.txt) (pins Python 3.12-compatible `scikit-learn==1.10.0` and `joblib==1.6.0`; excludes `torch`, `transformers`, `sentence-transformers`, `onnxruntime`, `mlflow`, and Azure SDKs).
+
+### Model Loading & Offline Fallback
+
+- **Default public Hugging Face repo:** `Adnan014/smartsupport-ai-ticket-classifier`
+- **Pinned commit SHA (`SMARTSUPPORT_MODEL_REVISION`):** `4333cdb8dc4af612fda0720568daba1e94d951b9`
+- **No secrets required:** The model repo is public, so `HF_TOKEN` is unnecessary and never embedded in code.
+- **Integrity verification:** `champions.json` and both `model.joblib` files are downloaded from the pinned revision and SHA-256 verified before `joblib.load`.
+- **Offline fallback:** Set `SMARTSUPPORT_USE_LOCAL_BUNDLE=true` (or run offline when `dist/hf-model/champions.json` exists locally) to load exported local champions with the same SHA-256 check.
+
+### Deploying to Streamlit Community Cloud
+
+1. Push the repository (including `streamlit_app.py`, `requirements.txt`, `.streamlit/config.toml`, `src/`, and `reports/`) to GitHub (never commit `.env` or raw datasets).
+2. In Streamlit Community Cloud, click **New app** and select:
+   - **Repository:** `shaikhadnan0123/SmartSupport-AI` (branch `main`)
+   - **Main file path:** `streamlit_app.py`
+   - **Advanced settings -> Python version:** `3.12` (required to match `scikit-learn==1.10.0` / `joblib==1.6.0`)
+3. *(Optional)* Override `SMARTSUPPORT_MODEL_REPO` or `SMARTSUPPORT_MODEL_REVISION` in Streamlit **App settings -> Secrets** only if testing a different Hugging Face revision. Keep `HF_TOKEN` unset for public repos.
+4. Click **Deploy** and verify every tab using the checklist below.
+
+To test the Streamlit app locally after installing `streamlit`:
+
+```powershell
+.venv\Scripts\python.exe -m streamlit run streamlit_app.py
+```
+
+### Streamlit Demo Manual Test Checklist
+
+- [ ] **PII Warning Banner:** Confirm `Portfolio demo — do not enter real customer PII.` is visible at the top of the page.
+- [ ] **Pinned Model Verification:** Confirm the status bar shows `Adnan014/smartsupport-ai-ticket-classifier` at revision `4333cdb8dc4a` (or offline local bundle fallback during local testing).
+- [ ] **Tab 1 — Live Ticket Triage:** Run the `VPN Outage + PII Sample`, verify queue, priority, human-review status, rule-based SLA risk (`rule_based_transparent`), sentiment/key phrases, and confirm PII is redacted (`[REDACTED_EMAIL]`, `[REDACTED_PHONE]`, `[REDACTED_IP]`, `[REDACTED_ACCOUNT]`). Test the ambiguous sample to confirm low-confidence human review triggers.
+- [ ] **Tab 2 — Batch CSV:** Download the sample CSV, upload it, and verify predictions + redacted text + `Download Batch Results CSV`. Upload a malformed/oversized or `>50`-row CSV to confirm per-row error reporting, truncation flag (`total_rows_seen`), and clean `<= 512 KB` rejection without a traceback.
+- [ ] **Tab 3 — Model Card & Leaderboard:** Confirm dataset attribution (`Tobi-Bueck/customer-support-tickets`, `CC BY-NC 4.0`), split counts (`16,338` total / `11,669` train / `2,335` val / `2,334` test), and the 10-row model ladder match `reports/` JSON files.
+- [ ] **Tab 4 — Operations & Feedback:** Confirm the non-durable storage notice appears, pick a logged `prediction_id`, test queue & priority dropdowns strictly limited to champion labels, save a correction, and verify `Download Feedback CSV` downloads valid rows (and refresh clears session state as expected).
+- [ ] **XSS Safety Check:** Submit `<script>alert(1)</script>` in subject/body and confirm it renders as literal plain text with no script execution.
 
 ## Cloud & Cost-Control Architecture (Free-First)
 

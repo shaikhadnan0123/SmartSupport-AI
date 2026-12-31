@@ -68,12 +68,36 @@ class TicketPredictResponse(BaseModel):
     draft_reply_status: dict[str, Any] | None = None
 
 
+class ErrorDetail(BaseModel):
+    """Structured API error payload."""
+
+    code: str
+    message: str
+    details: object | None = None
+
+
+class ErrorResponse(BaseModel):
+    """Standard top-level error envelope."""
+
+    error: ErrorDetail
+
+
+class CsvRowError(BaseModel):
+    """Per-row CSV validation error details."""
+
+    row: int
+    message: str
+
+
 class BatchPredictResponse(BaseModel):
     """Batch prediction wrapper."""
 
     count: int
     total_latency_ms: float
     predictions: list[TicketPredictResponse]
+    truncated: bool = False
+    total_rows_seen: int | None = None
+    errors: list[CsvRowError] = Field(default_factory=list)
 
 
 class AgentFeedbackRequest(BaseModel):

@@ -1,0 +1,84 @@
+{
+  "created_at_utc": "2026-12-31T01:41:10.092483+00:00",
+  "language": "en",
+  "dataset_sha256": "f187c090e59581c2bbf3aa1377c8db4dd647464ecf2ae51bf8966e42e0ed6bc0",
+  "near_duplicate_threshold": 0.9,
+  "n_splits": 7,
+  "random_state": 42,
+  "rows_after_language_filter": 16338,
+  "exact_duplicates_removed": 0,
+  "total_locked_rows": 16338,
+  "unique_clusters": 16059,
+  "splits": {
+    "train": {
+      "rows": 11669,
+      "unique_clusters": 11471,
+      "queue_counts": {
+        "Technical Support": 3383,
+        "Product Support": 2196,
+        "Customer Service": 1722,
+        "IT Support": 1387,
+        "Billing and Payments": 1139,
+        "Returns and Exchanges": 586,
+        "Service Outages and Maintenance": 473,
+        "Sales and Pre-Sales": 365,
+        "Human Resources": 249,
+        "General Inquiry": 169
+      },
+      "priority_counts": {
+        "medium": 4727,
+        "high": 4533,
+        "low": 2409
+      }
+    },
+    "val": {
+      "rows": 2335,
+      "unique_clusters": 2294,
+      "queue_counts": {
+        "Technical Support": 676,
+        "Product Support": 438,
+        "Customer Service": 345,
+        "IT Support": 278,
+        "Billing and Payments": 228,
+        "Returns and Exchanges": 116,
+        "Service Outages and Maintenance": 96,
+        "Sales and Pre-Sales": 74,
+        "Human Resources": 50,
+        "General Inquiry": 34
+      },
+      "priority_counts": {
+        "medium": 946,
+        "high": 906,
+        "low": 483
+      }
+    },
+    "test": {
+      "rows": 2334,
+      "unique_clusters": 2294,
+      "queue_counts": {
+        "Technical Support": 678,
+        "Product Support": 439,
+        "Customer Service": 343,
+        "IT Support": 277,
+        "Billing and Payments": 228,
+        "Returns and Exchanges": 118,
+        "Service Outages and Maintenance": 95,
+        "Sales and Pre-Sales": 74,
+        "Human Resources": 49,
+        "General Inquiry": 33
+      },
+      "priority_counts": {
+        "medium": 945,
+        "high": 907,
+        "low": 482
+      }
+    }
+  },
+  "excluded_leakage_columns": [
+    "answer",
+    "version",
+    "tag_1..tag_8",
+    "type (metadata only)"
+  ],
+  "model_input_column": "text"
+}

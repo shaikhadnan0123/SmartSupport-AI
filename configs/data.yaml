@@ -1,0 +1,34 @@
+dataset:
+  repo_id: "Tobi-Bueck/customer-support-tickets"
+  filename: "aa_dataset-tickets-multi-lang-5-2-50-version.csv"
+  license: "CC BY-NC 4.0"
+  attribution: "Tobi-Bueck/customer-support-tickets (Hugging Face), used strictly for non-commercial learning and portfolio evaluation."
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+
+audit:
+  output_dir: "reports/audit"
+  near_duplicate_threshold: 0.90
+  near_duplicate_secondary_threshold: 0.85
+  near_duplicate_max_features: 50000
+  token_approximation_factor: 1.35
+  candidate_input_columns:
+    - "subject"
+    - "body"
+  candidate_target_columns:
+    - "queue"
+    - "priority"
+  suspected_leakage_columns:
+    - "answer"
+  metadata_columns_to_audit:
+    - "type"
+    - "language"
+    - "version"
+    - "tag_1"
+    - "tag_2"
+    - "tag_3"
+    - "tag_4"
+    - "tag_5"
+    - "tag_6"
+    - "tag_7"
+    - "tag_8"

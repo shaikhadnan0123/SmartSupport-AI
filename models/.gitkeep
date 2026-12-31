@@ -1,0 +1,1 @@
+# Placeholder so models/ exists in Docker build context while artifacts remain gitignored.

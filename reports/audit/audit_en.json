@@ -1,0 +1,961 @@
+{
+  "generated_at_utc": "2026-12-31T01:39:59.380510+00:00",
+  "audit_language": "en",
+  "provenance": {
+    "repo_id": "Tobi-Bueck/customer-support-tickets",
+    "filename": "aa_dataset-tickets-multi-lang-5-2-50-version.csv",
+    "license": "CC BY-NC 4.0",
+    "attribution": "Tobi-Bueck/customer-support-tickets (Hugging Face), used strictly for non-commercial learning and portfolio evaluation.",
+    "sha256": "f187c090e59581c2bbf3aa1377c8db4dd647464ecf2ae51bf8966e42e0ed6bc0",
+    "size_mb": 24.792,
+    "raw_row_count": 28587,
+    "column_count": 16,
+    "columns": [
+      "subject",
+      "body",
+      "answer",
+      "type",
+      "queue",
+      "priority",
+      "language",
+      "version",
+      "tag_1",
+      "tag_2",
+      "tag_3",
+      "tag_4",
+      "tag_5",
+      "tag_6",
+      "tag_7",
+      "tag_8"
+    ],
+    "dtypes": {
+      "subject": "str",
+      "body": "str",
+      "answer": "str",
+      "type": "str",
+      "queue": "str",
+      "priority": "str",
+      "language": "str",
+      "version": "int64",
+      "tag_1": "str",
+      "tag_2": "str",
+      "tag_3": "str",
+      "tag_4": "str",
+      "tag_5": "str",
+      "tag_6": "str",
+      "tag_7": "str",
+      "tag_8": "str"
+    },
+    "timestamp_or_sla_columns_found": [],
+    "has_timestamps": false,
+    "sla_ml_feasible": false,
+    "sla_note": "No created/resolved timestamps or SLA breach columns exist; SLA risk must be implemented as an honest, transparent rule-based score."
+  },
+  "languages": {
+    "language_column_present": true,
+    "requested_language": "en",
+    "total_raw_rows": 28587,
+    "filtered_rows": 16338,
+    "distribution": [
+      {
+        "language": "en",
+        "count": 16338,
+        "pct": 57.15
+      },
+      {
+        "language": "de",
+        "count": 12249,
+        "pct": 42.85
+      }
+    ]
+  },
+  "missingness": {
+    "row_count": 16338,
+    "per_column": [
+      {
+        "column": "subject",
+        "null_count": 2607,
+        "null_pct": 15.96,
+        "blank_only_count": 0,
+        "total_missing_or_blank": 2607,
+        "total_missing_pct": 15.96
+      },
+      {
+        "column": "body",
+        "null_count": 0,
+        "null_pct": 0.0,
+        "blank_only_count": 0,
+        "total_missing_or_blank": 0,
+        "total_missing_pct": 0.0
+      },
+      {
+        "column": "answer",
+        "null_count": 3,
+        "null_pct": 0.02,
+        "blank_only_count": 0,
+        "total_missing_or_blank": 3,
+        "total_missing_pct": 0.02
+      },
+      {
+        "column": "type",
+        "null_count": 0,
+        "null_pct": 0.0,
+        "blank_only_count": 0,
+        "total_missing_or_blank": 0,
+        "total_missing_pct": 0.0
+      },
+      {
+        "column": "queue",
+        "null_count": 0,
+        "null_pct": 0.0,
+        "blank_only_count": 0,
+        "total_missing_or_blank": 0,
+        "total_missing_pct": 0.0
+      },
+      {
+        "column": "priority",
+        "null_count": 0,
+        "null_pct": 0.0,
+        "blank_only_count": 0,
+        "total_missing_or_blank": 0,
+        "total_missing_pct": 0.0
+      },
+      {
+        "column": "language",
+        "null_count": 0,
+        "null_pct": 0.0,
+        "blank_only_count": 0,
+        "total_missing_or_blank": 0,
+        "total_missing_pct": 0.0
+      },
+      {
+        "column": "version",
+        "null_count": 0,
+        "null_pct": 0.0,
+        "blank_only_count": 0,
+        "total_missing_or_blank": 0,
+        "total_missing_pct": 0.0
+      },
+      {
+        "column": "tag_1",
+        "null_count": 0,
+        "null_pct": 0.0,
+        "blank_only_count": 0,
+        "total_missing_or_blank": 0,
+        "total_missing_pct": 0.0
+      },
+      {
+        "column": "tag_2",
+        "null_count": 6,
+        "null_pct": 0.04,
+        "blank_only_count": 0,
+        "total_missing_or_blank": 6,
+        "total_missing_pct": 0.04
+      },
+      {
+        "column": "tag_3",
+        "null_count": 69,
+        "null_pct": 0.42,
+        "blank_only_count": 0,
+        "total_missing_or_blank": 69,
+        "total_missing_pct": 0.42
+      },
+      {
+        "column": "tag_4",
+        "null_count": 1711,
+        "null_pct": 10.47,
+        "blank_only_count": 0,
+        "total_missing_or_blank": 1711,
+        "total_missing_pct": 10.47
+      },
+      {
+        "column": "tag_5",
+        "null_count": 7922,
+        "null_pct": 48.49,
+        "blank_only_count": 0,
+        "total_missing_or_blank": 7922,
+        "total_missing_pct": 48.49
+      },
+      {
+        "column": "tag_6",
+        "null_count": 12968,
+        "null_pct": 79.37,
+        "blank_only_count": 0,
+        "total_missing_or_blank": 12968,
+        "total_missing_pct": 79.37
+      },
+      {
+        "column": "tag_7",
+        "null_count": 15204,
+        "null_pct": 93.06,
+        "blank_only_count": 0,
+        "total_missing_or_blank": 15204,
+        "total_missing_pct": 93.06
+      },
+      {
+        "column": "tag_8",
+        "null_count": 16057,
+        "null_pct": 98.28,
+        "blank_only_count": 0,
+        "total_missing_or_blank": 16057,
+        "total_missing_pct": 98.28
+      }
+    ],
+    "input_availability": {
+      "both_present": 13731,
+      "subject_only": 0,
+      "body_only": 2607,
+      "neither_present": 0
+    }
+  },
+  "duplicates": {
+    "row_count": 16338,
+    "full_row_duplicates": {
+      "rows_in_duplicate_groups": 0,
+      "excess_duplicate_rows": 0
+    },
+    "exact_text_duplicates": {
+      "non_empty_rows": 16338,
+      "unique_texts": 16338,
+      "duplicate_groups": 0,
+      "rows_in_duplicate_groups": 0,
+      "excess_duplicate_rows": 0,
+      "excess_pct_of_rows": 0.0,
+      "queue_conflict_groups": 0,
+      "priority_conflict_groups": 0,
+      "rows_in_conflicting_exact_groups": 0,
+      "sample_conflicts": []
+    },
+    "near_duplicates": {
+      "unique_non_empty_texts": 16338,
+      "primary_threshold": 0.9,
+      "secondary_threshold": 0.85,
+      "primary_pair_count": 300,
+      "secondary_pair_count": 868,
+      "primary_cluster_count": 255,
+      "primary_unique_texts_in_clusters": 542,
+      "primary_rows_in_clusters": 542,
+      "primary_excess_rows_in_clusters": 287,
+      "primary_max_cluster_size_unique": 5,
+      "primary_max_cluster_size_rows": 5,
+      "primary_queue_conflict_clusters": 0,
+      "primary_priority_conflict_clusters": 0,
+      "sample_clusters": [
+        {
+          "unique_texts": 5,
+          "total_rows": 5,
+          "distinct_queues": [
+            "Technical Support"
+          ],
+          "distinct_priorities": [
+            "high"
+          ],
+          "snippet_a": "customer support, i am reaching out to inquire about best practices for securing medical data in healthcare environme...",
+          "snippet_b": "customer support, i am reaching out to inquire about best practices for securing medical data within healthcare envir..."
+        },
+        {
+          "unique_texts": 4,
+          "total_rows": 4,
+          "distinct_queues": [
+            "Service Outages and Maintenance"
+          ],
+          "distinct_priorities": [
+            "high"
+          ],
+          "snippet_a": "i am reaching out to inquire about optimizing wix with django 3.2 for enhanced digital marketing campaigns. could you...",
+          "snippet_b": "i am reaching out to inquire about optimizing wix with django 3.2 for enhanced digital marketing campaigns. could you..."
+        },
+        {
+          "unique_texts": 4,
+          "total_rows": 4,
+          "distinct_queues": [
+            "Technical Support"
+          ],
+          "distinct_priorities": [
+            "medium"
+          ],
+          "snippet_a": "dear customer support team,\\n\\ni am reaching out to request assistance with incorporating hemingway editor into our d...",
+          "snippet_b": "dear customer support team,\\n\\ni am reaching out to request assistance with incorporating hemingway editor into our d..."
+        },
+        {
+          "unique_texts": 4,
+          "total_rows": 4,
+          "distinct_queues": [
+            "Technical Support"
+          ],
+          "distinct_priorities": [
+            "medium"
+          ],
+          "snippet_a": "customer support, <br><br>i am writing to report a serious incident involving a data breach in the healthcare provide...",
+          "snippet_b": "customer support, <br><br>i am writing to report a serious incident involving a data breach in the healthcare provide..."
+        },
+        {
+          "unique_texts": 3,
+          "total_rows": 3,
+          "distinct_queues": [
+            "Technical Support"
+          ],
+          "distinct_priorities": [
+            "medium"
+          ],
+          "snippet_a": "customer support, i am reaching out to inquire about integrating camtasia with clickup for digital marketing campaign...",
+          "snippet_b": "customer support, i am reaching out to inquire about integrating camtasia with clickup for digital marketing campaign..."
+        }
+      ]
+    }
+  },
+  "labels": {
+    "queue": {
+      "present": true,
+      "non_null_count": 16338,
+      "null_count": 0,
+      "num_classes": 10,
+      "max_class_count": 4737,
+      "min_class_count": 236,
+      "imbalance_ratio": 20.07,
+      "rare_classes_lt_1pct": [],
+      "rare_classes_lt_100_rows": [],
+      "classes": [
+        {
+          "label": "Technical Support",
+          "count": 4737,
+          "pct_of_rows": 28.99,
+          "pct_of_non_null": 28.99
+        },
+        {
+          "label": "Product Support",
+          "count": 3073,
+          "pct_of_rows": 18.81,
+          "pct_of_non_null": 18.81
+        },
+        {
+          "label": "Customer Service",
+          "count": 2410,
+          "pct_of_rows": 14.75,
+          "pct_of_non_null": 14.75
+        },
+        {
+          "label": "IT Support",
+          "count": 1942,
+          "pct_of_rows": 11.89,
+          "pct_of_non_null": 11.89
+        },
+        {
+          "label": "Billing and Payments",
+          "count": 1595,
+          "pct_of_rows": 9.76,
+          "pct_of_non_null": 9.76
+        },
+        {
+          "label": "Returns and Exchanges",
+          "count": 820,
+          "pct_of_rows": 5.02,
+          "pct_of_non_null": 5.02
+        },
+        {
+          "label": "Service Outages and Maintenance",
+          "count": 664,
+          "pct_of_rows": 4.06,
+          "pct_of_non_null": 4.06
+        },
+        {
+          "label": "Sales and Pre-Sales",
+          "count": 513,
+          "pct_of_rows": 3.14,
+          "pct_of_non_null": 3.14
+        },
+        {
+          "label": "Human Resources",
+          "count": 348,
+          "pct_of_rows": 2.13,
+          "pct_of_non_null": 2.13
+        },
+        {
+          "label": "General Inquiry",
+          "count": 236,
+          "pct_of_rows": 1.44,
+          "pct_of_non_null": 1.44
+        }
+      ]
+    },
+    "priority": {
+      "present": true,
+      "non_null_count": 16338,
+      "null_count": 0,
+      "num_classes": 3,
+      "max_class_count": 6618,
+      "min_class_count": 3374,
+      "imbalance_ratio": 1.96,
+      "rare_classes_lt_1pct": [],
+      "rare_classes_lt_100_rows": [],
+      "classes": [
+        {
+          "label": "medium",
+          "count": 6618,
+          "pct_of_rows": 40.51,
+          "pct_of_non_null": 40.51
+        },
+        {
+          "label": "high",
+          "count": 6346,
+          "pct_of_rows": 38.84,
+          "pct_of_non_null": 38.84
+        },
+        {
+          "label": "low",
+          "count": 3374,
+          "pct_of_rows": 20.65,
+          "pct_of_non_null": 20.65
+        }
+      ]
+    },
+    "priority_has_critical_class": false,
+    "type": {
+      "present": true,
+      "non_null_count": 16338,
+      "null_count": 0,
+      "num_classes": 4,
+      "max_class_count": 6571,
+      "min_class_count": 1705,
+      "imbalance_ratio": 3.85,
+      "rare_classes_lt_1pct": [],
+      "rare_classes_lt_100_rows": [],
+      "classes": [
+        {
+          "label": "Incident",
+          "count": 6571,
+          "pct_of_rows": 40.22,
+          "pct_of_non_null": 40.22
+        },
+        {
+          "label": "Request",
+          "count": 4665,
+          "pct_of_rows": 28.55,
+          "pct_of_non_null": 28.55
+        },
+        {
+          "label": "Problem",
+          "count": 3397,
+          "pct_of_rows": 20.79,
+          "pct_of_non_null": 20.79
+        },
+        {
+          "label": "Change",
+          "count": 1705,
+          "pct_of_rows": 10.44,
+          "pct_of_non_null": 10.44
+        }
+      ]
+    },
+    "queue_x_priority": {
+      "available": true,
+      "min_cell_count": 35,
+      "zero_cells": 0,
+      "cells_lt_10_rows": 0,
+      "counts": {
+        "Billing and Payments": {
+          "high": 483,
+          "low": 342,
+          "medium": 770
+        },
+        "Customer Service": {
+          "high": 452,
+          "low": 837,
+          "medium": 1121
+        },
+        "General Inquiry": {
+          "high": 38,
+          "low": 129,
+          "medium": 69
+        },
+        "Human Resources": {
+          "high": 35,
+          "low": 171,
+          "medium": 142
+        },
+        "IT Support": {
+          "high": 938,
+          "low": 178,
+          "medium": 826
+        },
+        "Product Support": {
+          "high": 899,
+          "low": 599,
+          "medium": 1575
+        },
+        "Returns and Exchanges": {
+          "high": 185,
+          "low": 313,
+          "medium": 322
+        },
+        "Sales and Pre-Sales": {
+          "high": 88,
+          "low": 188,
+          "medium": 237
+        },
+        "Service Outages and Maintenance": {
+          "high": 467,
+          "low": 83,
+          "medium": 114
+        },
+        "Technical Support": {
+          "high": 2761,
+          "low": 534,
+          "medium": 1442
+        }
+      },
+      "row_pct": {
+        "Billing and Payments": {
+          "high": 30.3,
+          "low": 21.4,
+          "medium": 48.3
+        },
+        "Customer Service": {
+          "high": 18.8,
+          "low": 34.7,
+          "medium": 46.5
+        },
+        "General Inquiry": {
+          "high": 16.1,
+          "low": 54.7,
+          "medium": 29.2
+        },
+        "Human Resources": {
+          "high": 10.1,
+          "low": 49.1,
+          "medium": 40.8
+        },
+        "IT Support": {
+          "high": 48.3,
+          "low": 9.2,
+          "medium": 42.5
+        },
+        "Product Support": {
+          "high": 29.3,
+          "low": 19.5,
+          "medium": 51.3
+        },
+        "Returns and Exchanges": {
+          "high": 22.6,
+          "low": 38.2,
+          "medium": 39.3
+        },
+        "Sales and Pre-Sales": {
+          "high": 17.2,
+          "low": 36.6,
+          "medium": 46.2
+        },
+        "Service Outages and Maintenance": {
+          "high": 70.3,
+          "low": 12.5,
+          "medium": 17.2
+        },
+        "Technical Support": {
+          "high": 58.3,
+          "low": 11.3,
+          "medium": 30.4
+        }
+      }
+    },
+    "tags": {
+      "present": true,
+      "tag_columns": [
+        "tag_1",
+        "tag_2",
+        "tag_3",
+        "tag_4",
+        "tag_5",
+        "tag_6",
+        "tag_7",
+        "tag_8"
+      ],
+      "slot_fill_rates": {
+        "tag_1": {
+          "non_null": 16338,
+          "pct": 100.0
+        },
+        "tag_2": {
+          "non_null": 16332,
+          "pct": 99.96
+        },
+        "tag_3": {
+          "non_null": 16269,
+          "pct": 99.58
+        },
+        "tag_4": {
+          "non_null": 14627,
+          "pct": 89.53
+        },
+        "tag_5": {
+          "non_null": 8416,
+          "pct": 51.51
+        },
+        "tag_6": {
+          "non_null": 3370,
+          "pct": 20.63
+        },
+        "tag_7": {
+          "non_null": 1134,
+          "pct": 6.94
+        },
+        "tag_8": {
+          "non_null": 281,
+          "pct": 1.72
+        }
+      },
+      "unique_tags": 886,
+      "avg_tags_per_row": 4.7,
+      "rows_with_zero_tags": 0,
+      "top_20_tags": [
+        {
+          "tag": "Tech Support",
+          "count": 9597
+        },
+        {
+          "tag": "IT",
+          "count": 9320
+        },
+        {
+          "tag": "Performance",
+          "count": 7536
+        },
+        {
+          "tag": "Feedback",
+          "count": 4814
+        },
+        {
+          "tag": "Bug",
+          "count": 3956
+        },
+        {
+          "tag": "Security",
+          "count": 3811
+        },
+        {
+          "tag": "Feature",
+          "count": 3741
+        },
+        {
+          "tag": "Disruption",
+          "count": 3428
+        },
+        {
+          "tag": "Documentation",
+          "count": 3425
+        },
+        {
+          "tag": "Outage",
+          "count": 2574
+        },
+        {
+          "tag": "Network",
+          "count": 2159
+        },
+        {
+          "tag": "Sales",
+          "count": 1615
+        },
+        {
+          "tag": "Recovery",
+          "count": 1555
+        },
+        {
+          "tag": "Product",
+          "count": 1358
+        },
+        {
+          "tag": "Billing",
+          "count": 922
+        },
+        {
+          "tag": "Hardware",
+          "count": 874
+        },
+        {
+          "tag": "Payment",
+          "count": 785
+        },
+        {
+          "tag": "Marketing",
+          "count": 732
+        },
+        {
+          "tag": "Support",
+          "count": 715
+        },
+        {
+          "tag": "Crash",
+          "count": 676
+        }
+      ]
+    }
+  },
+  "text_lengths": {
+    "subject": {
+      "empty_count": 2607,
+      "char_length": {
+        "min": 0,
+        "p25": 27.0,
+        "p50": 39.0,
+        "p75": 50.0,
+        "p90": 61.0,
+        "p95": 69.0,
+        "p99": 88.0,
+        "max": 234,
+        "mean": 36.7
+      },
+      "word_count": {
+        "min": 0,
+        "p25": 3.0,
+        "p50": 5.0,
+        "p75": 6.0,
+        "p90": 8.0,
+        "p95": 9.0,
+        "p99": 12.0,
+        "max": 29,
+        "mean": 4.8
+      }
+    },
+    "body": {
+      "empty_count": 0,
+      "char_length": {
+        "min": 6,
+        "p25": 214.0,
+        "p50": 377.0,
+        "p75": 533.0,
+        "p90": 580.0,
+        "p95": 604.0,
+        "p99": 668.0,
+        "max": 1147,
+        "mean": 367.9
+      },
+      "word_count": {
+        "min": 1,
+        "p25": 31.0,
+        "p50": 55.0,
+        "p75": 78.0,
+        "p90": 86.0,
+        "p95": 90.0,
+        "p99": 101.0,
+        "max": 168,
+        "mean": 53.9
+      }
+    },
+    "answer": {
+      "empty_count": 3,
+      "char_length": {
+        "min": 0,
+        "p25": 220.0,
+        "p50": 373.5,
+        "p75": 516.0,
+        "p90": 566.0,
+        "p95": 590.0,
+        "p99": 637.0,
+        "max": 885,
+        "mean": 365.1
+      },
+      "word_count": {
+        "min": 0,
+        "p25": 34.0,
+        "p50": 59.0,
+        "p75": 79.0,
+        "p90": 88.0,
+        "p95": 92.0,
+        "p99": 100.0,
+        "max": 135,
+        "mean": 56.5
+      }
+    },
+    "combined_subject_body": {
+      "empty_count": 0,
+      "char_length": {
+        "min": 18,
+        "p25": 254.0,
+        "p50": 416.0,
+        "p75": 565.0,
+        "p90": 620.0,
+        "p95": 647.0,
+        "p99": 712.6,
+        "max": 1189,
+        "mean": 405.4
+      },
+      "word_count": {
+        "min": 2,
+        "p25": 36.0,
+        "p50": 60.0,
+        "p75": 82.0,
+        "p90": 91.0,
+        "p95": 96.0,
+        "p99": 106.0,
+        "max": 172,
+        "mean": 58.6
+      }
+    },
+    "token_approximation_factor": 1.35,
+    "combined_truncation_estimates": {
+      "gt_128_approx_tokens": {
+        "count": 959,
+        "pct": 5.87
+      },
+      "gt_256_approx_tokens": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "gt_384_approx_tokens": {
+        "count": 0,
+        "pct": 0.0
+      },
+      "gt_512_approx_tokens": {
+        "count": 0,
+        "pct": 0.0
+      }
+    }
+  },
+  "leakage_and_patterns": {
+    "suspected_leakage_columns": {
+      "answer": {
+        "present": true,
+        "non_empty_count": 16335,
+        "non_empty_pct": 99.98,
+        "must_exclude_from_inputs": true,
+        "reason": "Post-resolution agent response; unavailable at ticket creation time."
+      }
+    },
+    "version_column": {
+      "present": true,
+      "top_values": {
+        "400": 10441,
+        "52": 5346,
+        "51": 551
+      }
+    },
+    "literal_queue_name_in_input_text": {
+      "total_matching_rows": 97,
+      "pct": 0.59,
+      "by_queue": {
+        "Billing and Payments": {
+          "total": 1595,
+          "exact_queue_name_in_text": 7,
+          "pct": 0.44
+        },
+        "Customer Service": {
+          "total": 2410,
+          "exact_queue_name_in_text": 8,
+          "pct": 0.33
+        },
+        "General Inquiry": {
+          "total": 236,
+          "exact_queue_name_in_text": 0,
+          "pct": 0.0
+        },
+        "Human Resources": {
+          "total": 348,
+          "exact_queue_name_in_text": 3,
+          "pct": 0.86
+        },
+        "IT Support": {
+          "total": 1942,
+          "exact_queue_name_in_text": 3,
+          "pct": 0.15
+        },
+        "Product Support": {
+          "total": 3073,
+          "exact_queue_name_in_text": 9,
+          "pct": 0.29
+        },
+        "Returns and Exchanges": {
+          "total": 820,
+          "exact_queue_name_in_text": 16,
+          "pct": 1.95
+        },
+        "Sales and Pre-Sales": {
+          "total": 513,
+          "exact_queue_name_in_text": 0,
+          "pct": 0.0
+        },
+        "Service Outages and Maintenance": {
+          "total": 664,
+          "exact_queue_name_in_text": 3,
+          "pct": 0.45
+        },
+        "Technical Support": {
+          "total": 4737,
+          "exact_queue_name_in_text": 48,
+          "pct": 1.01
+        }
+      }
+    },
+    "template_placeholders": {
+      "rows_with_placeholders": 518,
+      "pct": 3.17,
+      "unique_placeholders": 5,
+      "top_15_placeholders": [
+        {
+          "token": "<br>",
+          "count": 1105
+        },
+        {
+          "token": "<tel_num>",
+          "count": 180
+        },
+        {
+          "token": "<acc_num>",
+          "count": 39
+        },
+        {
+          "token": "<name>",
+          "count": 8
+        },
+        {
+          "token": "<email>",
+          "count": 2
+        }
+      ]
+    },
+    "pii_pattern_prevalence": {
+      "email": {
+        "matching_rows": 0,
+        "pct": 0.0
+      },
+      "phone": {
+        "matching_rows": 1,
+        "pct": 0.01
+      },
+      "url": {
+        "matching_rows": 0,
+        "pct": 0.0
+      },
+      "ipv4": {
+        "matching_rows": 0,
+        "pct": 0.0
+      },
+      "long_digit_sequence": {
+        "matching_rows": 1,
+        "pct": 0.01
+      }
+    }
+  },
+  "recommendations": {
+    "key_findings": [
+      "No timestamp or SLA breach columns exist; SLA risk must remain rule-based.",
+      "Priority labels observed: ['medium', 'high', 'low']. No 'critical' priority class exists; high-priority recall will be our top severity metric.",
+      "Queue has 10 classes with imbalance ratio 20.07x (min count: 236, max count: 4737). Macro-F1 and per-class recall are essential.",
+      "Combined subject+body exceeds ~256 tokens for 0.0% of rows and ~512 tokens for 0.0% of rows.",
+      "Column `answer` must be strictly excluded from training and inference inputs.",
+      "Audited slice 'en' has 16338 of 28587 raw rows."
+    ],
+    "risks_and_warnings": [
+      "Detected 0 excess exact-duplicate text rows and 542 rows in TF-IDF near-duplicate clusters (threshold >= 0.9). Deduplicate exact texts and use group-aware stratified splitting by near-duplicate cluster to avoid leakage."
+    ],
+    "recommended_input_columns": [
+      "subject",
+      "body"
+    ],
+    "recommended_excluded_columns": [
+      "answer",
+      "version",
+      "tag_1..tag_8 (unless verified available at intake)"
+    ],
+    "recommended_split_strategy": "Deduplicate exact (subject, body) conflicts first, then apply group-aware stratified split (StratifiedGroupKFold / grouped holdout) by near-duplicate cluster."
+  }
+}

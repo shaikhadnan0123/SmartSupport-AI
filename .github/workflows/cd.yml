@@ -1,0 +1,63 @@
+name: SmartSupport AI CD (GHCR + Azure Container Apps)
+
+on:
+  workflow_dispatch:
+    inputs:
+      rollback_revision:
+        description: "Optional previous Container App revision name to roll back to"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push container image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/smartsupport-ai:${{ github.sha }}
+
+      - name: Azure Login
+        if: ${{ secrets.AZURE_CREDENTIALS != '' }}
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Deploy scale-to-zero revision or roll back
+        if: ${{ secrets.AZURE_CREDENTIALS != '' }}
+        env:
+          RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+          APP_NAME: ${{ vars.AZURE_CONTAINER_APP_NAME }}
+          IMAGE: ghcr.io/${{ github.repository_owner }}/smartsupport-ai:${{ github.sha }}
+          ROLLBACK_REV: ${{ inputs.rollback_revision }}
+        run: |
+          if [ -n "$ROLLBACK_REV" ]; then
+            az containerapp revision activate --name "$APP_NAME" --resource-group "$RG" --revision "$ROLLBACK_REV"
+            az containerapp ingress traffic set --name "$APP_NAME" --resource-group "$RG" --revision-weight "${ROLLBACK_REV}=100"
+          else
+            az containerapp update \
+              --name "$APP_NAME" \
+              --resource-group "$RG" \
+              --image "$IMAGE" \
+              --min-replicas 0 \
+              --max-replicas 2
+          fi
+
+      - name: Smoke test health endpoint
+        if: ${{ vars.AZURE_APP_FQDN != '' }}
+        run: curl --fail --retry 5 --retry-delay 5 "https://${{ vars.AZURE_APP_FQDN }}/health"

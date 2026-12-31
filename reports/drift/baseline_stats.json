@@ -1,0 +1,58 @@
+{
+  "created_at_utc": "2026-12-31T01:56:13.114355+00:00",
+  "reference_rows": 2335,
+  "word_count_bin_edges": [
+    4.0,
+    33.0,
+    52.0,
+    76.0,
+    88.0,
+    174.0
+  ],
+  "word_count_probs": [
+    0.1957,
+    0.197,
+    0.2064,
+    0.2,
+    0.2009
+  ],
+  "confidence_bin_edges": [
+    0.0,
+    0.4,
+    0.6,
+    0.75,
+    0.9,
+    1.0001
+  ],
+  "queue_confidence_probs": [
+    0.4497,
+    0.4278,
+    0.0959,
+    0.0266,
+    0.0
+  ],
+  "priority_confidence_probs": [
+    0.0728,
+    0.6998,
+    0.2171,
+    0.0103,
+    0.0
+  ],
+  "queue_label_probs": {
+    "Technical Support": 0.2895,
+    "Product Support": 0.1876,
+    "Customer Service": 0.1478,
+    "IT Support": 0.1191,
+    "Billing and Payments": 0.0976,
+    "Returns and Exchanges": 0.0497,
+    "Service Outages and Maintenance": 0.0411,
+    "Sales and Pre-Sales": 0.0317,
+    "Human Resources": 0.0214,
+    "General Inquiry": 0.0146
+  },
+  "priority_label_probs": {
+    "medium": 0.4051,
+    "high": 0.388,
+    "low": 0.2069
+  }
+}

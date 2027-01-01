@@ -24,7 +24,7 @@ jobs:
         run: uv sync --extra dev --extra api --extra train
 
       - name: Run Ruff lint check
-        run: uv run ruff check src scripts tests
+        run: uv run ruff check src scripts tests streamlit_app.py
 
       - name: Run Pytest suite
         run: uv run pytest -v

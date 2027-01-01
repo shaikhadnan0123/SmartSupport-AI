@@ -529,3 +529,14 @@ def test_rate_limiting_applies_to_public_routes(tmp_path: Path, monkeypatch: obj
     )
     assert r5.status_code == 429
     assert r5.json()["error"]["code"] == "rate_limit_exceeded"
+
+
+def test_dashboard_html_escapes_dynamic_values() -> None:
+    from smartsupport.api.dashboard import DASHBOARD_HTML
+
+    assert "function escapeHtml(" in DASHBOARD_HTML
+    assert "${data.redacted_text}" not in DASHBOARD_HTML
+    assert "${errJson}" not in DASHBOARD_HTML
+    assert "${fbJson}" not in DASHBOARD_HTML
+    assert "escapeHtml(data.queue)" in DASHBOARD_HTML
+    assert "fetch('/ready')" in DASHBOARD_HTML

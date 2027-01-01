@@ -144,7 +144,8 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       <label for="fbPredId">Prediction ID</label>
       <input id="fbPredId" placeholder="Auto-filled after prediction" />
       <label for="fbQueue">Corrected Queue (optional)</label>
-      <input id="fbQueue" placeholder="e.g. Technical Support" />
+      <input id="fbQueue" list="queueOptions" placeholder="e.g. Technical Support" />
+      <datalist id="queueOptions"></datalist>
       <label for="fbPriority">Corrected Priority (optional)</label>
       <select id="fbPriority">
         <option value="">-- keep predicted --</option>
@@ -180,6 +181,25 @@ DASHBOARD_HTML = """<!DOCTYPE html>
   </main>
 
   <script>
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderPre(containerId, objOrText) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = '';
+      const pre = document.createElement('pre');
+      pre.textContent = typeof objOrText === 'string'
+        ? objOrText
+        : JSON.stringify(objOrText, null, 2);
+      container.appendChild(pre);
+    }
+
     async function runPredict() {
       const payload = {
         subject: document.getElementById('subj').value || null,
@@ -193,8 +213,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       });
       const data = await res.json();
       if (!res.ok) {
-        const errJson = JSON.stringify(data, null, 2);
-        document.getElementById('predictOut').innerHTML = `<pre>${errJson}</pre>`;
+        renderPre('predictOut', data);
         return;
       }
       document.getElementById('fbPredId').value = data.prediction_id;
@@ -209,17 +228,21 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       const slaTxt = `${data.sla_risk.risk_level} (${data.sla_risk.risk_score}, `
         + `target ${data.sla_risk.target_response_hours}h)`;
       const phrasesTxt = (data.key_phrases || []).join(', ');
-      document.getElementById('predictOut').innerHTML = `
+      const outEl = document.getElementById('predictOut');
+      outEl.innerHTML = `
         <p>${reviewBadge} ${piiBadge}</p>
-        <p><strong>Queue:</strong> ${data.queue} (${qPct}%) |
-           <strong>Priority:</strong> ${data.priority} (${pPct}%)</p>
-        <p><strong>SLA Risk (${data.sla_risk.basis}):</strong> ${slaTxt}</p>
-        <p><strong>Sentiment:</strong> ${data.sentiment} |
-           <strong>Key phrases:</strong> ${phrasesTxt}</p>
+        <p><strong>Queue:</strong> ${escapeHtml(data.queue)} (${escapeHtml(qPct)}%) |
+           <strong>Priority:</strong> ${escapeHtml(data.priority)} (${escapeHtml(pPct)}%)</p>
+        <p><strong>SLA Risk (${escapeHtml(data.sla_risk.basis)}):</strong>
+           ${escapeHtml(slaTxt)}</p>
+        <p><strong>Sentiment:</strong> ${escapeHtml(data.sentiment)} |
+           <strong>Key phrases:</strong> ${escapeHtml(phrasesTxt)}</p>
         <p><strong>Model versions:</strong>
-           ${data.queue_model_version} / ${data.priority_model_version}</p>
-        <pre>${data.redacted_text}</pre>
+           ${escapeHtml(data.queue_model_version)} / ${escapeHtml(data.priority_model_version)}</p>
       `;
+      const pre = document.createElement('pre');
+      pre.textContent = data.redacted_text || '';
+      outEl.appendChild(pre);
       refreshOps();
     }
 
@@ -236,8 +259,7 @@ DASHBOARD_HTML = """<!DOCTYPE html>
         body: JSON.stringify(payload)
       });
       const data = await res.json();
-      const fbJson = JSON.stringify(data, null, 2);
-      document.getElementById('feedbackOut').innerHTML = `<pre>${fbJson}</pre>`;
+      renderPre('feedbackOut', data);
       refreshOps();
     }
 
@@ -249,57 +271,87 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       const res = await fetch('/predict/csv', { method: 'POST', body: form });
       const data = await res.json();
       if (!res.ok) {
-        const bErr = JSON.stringify(data, null, 2);
-        document.getElementById('batchOut').innerHTML = `<pre>${bErr}</pre>`;
+        renderPre('batchOut', data);
         return;
       }
-      const rows = data.predictions.map(p => `
+      const rows = (data.predictions || []).map(p => {
+        const qConf = escapeHtml((p.queue_confidence * 100).toFixed(0));
+        const pConf = escapeHtml((p.priority_confidence * 100).toFixed(0));
+        return `
         <tr>
-          <td>${p.prediction_id.slice(0, 8)}</td>
-          <td>${p.queue} (${(p.queue_confidence*100).toFixed(0)}%)</td>
-          <td>${p.priority} (${(p.priority_confidence*100).toFixed(0)}%)</td>
-          <td>${p.sla_risk.risk_level}</td>
+          <td>${escapeHtml(String(p.prediction_id || '').slice(0, 8))}</td>
+          <td>${escapeHtml(p.queue)} (${qConf}%)</td>
+          <td>${escapeHtml(p.priority)} (${pConf}%)</td>
+          <td>${escapeHtml(p.sla_risk && p.sla_risk.risk_level)}</td>
           <td>${p.pii_detected ? 'Yes' : 'No'}</td>
           <td>${p.needs_human_review ? 'Review' : 'Auto'}</td>
-        </tr>`).join('');
+        </tr>`;
+      }).join('');
+      const errNote = (data.errors && data.errors.length)
+        ? ` | ${escapeHtml(data.errors.length)} row error(s)`
+        : '';
+      const truncNote = data.truncated ? ' | truncated to row limit' : '';
+      const cnt = escapeHtml(data.count);
+      const ms = escapeHtml(data.total_latency_ms);
       document.getElementById('batchOut').innerHTML = `
-        <p>Processed ${data.count} tickets in ${data.total_latency_ms} ms.</p>
-        <table><thead><tr><th>ID</th><th>Queue</th><th>Priority</th><th>SLA</th><th>PII</th><th>Gate</th></tr></thead><tbody>${rows}</tbody></table>
+        <p>Processed ${cnt} tickets in ${ms} ms${errNote}${truncNote}.</p>
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Queue</th><th>Priority</th><th>SLA</th><th>PII</th><th>Gate</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
       `;
       refreshOps();
     }
 
     async function refreshOps() {
-      const [hRes, mRes, sRes] = await Promise.all([
-        fetch('/health'),
+      const [rRes, mRes, sRes] = await Promise.all([
+        fetch('/ready'),
         fetch('/model-info'),
         fetch('/metrics/summary')
       ]);
-      const health = await hRes.json();
-      const modelInfo = await mRes.json();
-      const summary = await sRes.json();
 
       const hb = document.getElementById('healthBadge');
-      hb.className = 'badge ' + (health.status === 'ok' ? 'ok' : 'warn');
-      hb.textContent = health.status === 'ok' ? 'API Healthy · Champions Loaded' : 'Degraded';
+      hb.className = 'badge ' + (rRes.ok ? 'ok' : 'warn');
+      hb.textContent = rRes.ok ? 'API Ready · Champions Loaded' : 'Degraded · Models Not Loaded';
+
+      if (mRes.status === 401 || sRes.status === 401) {
+        document.getElementById('opsStats').innerHTML = '';
+        document.getElementById('modelTable').innerHTML = '';
+        document.getElementById('driftBox').textContent =
+          'Admin authentication enabled (SMARTSUPPORT_ADMIN_KEY required '
+          + 'for /model-info and /metrics/summary).';
+        return;
+      }
+
+      const modelInfo = mRes.ok ? await mRes.json() : {};
+      const summary = sRes.ok ? await sRes.json() : {};
+
+      const qLabels = ((modelInfo.active_champions || {}).queue || {}).labels || [];
+      if (qLabels.length) {
+        document.getElementById('queueOptions').innerHTML = qLabels
+          .map(lbl => `<option value="${escapeHtml(lbl)}"></option>`)
+          .join('');
+      }
 
       const st = summary.stats || {};
       const revRate = ((st.human_review_rate || 0) * 100).toFixed(1);
       document.getElementById('opsStats').innerHTML = `
         <div class="stat-box">
-          <div class="stat-val">${st.total_predictions || 0}</div>
+          <div class="stat-val">${escapeHtml(st.total_predictions || 0)}</div>
           <div class="stat-lbl">Logged Predictions</div>
         </div>
         <div class="stat-box">
-          <div class="stat-val">${revRate}%</div>
+          <div class="stat-val">${escapeHtml(revRate)}%</div>
           <div class="stat-lbl">Human Review Rate</div>
         </div>
         <div class="stat-box">
-          <div class="stat-val">${st.pii_flagged_count || 0}</div>
+          <div class="stat-val">${escapeHtml(st.pii_flagged_count || 0)}</div>
           <div class="stat-lbl">PII Flagged &amp; Redacted</div>
         </div>
         <div class="stat-box">
-          <div class="stat-val">${st.total_feedback || 0}</div>
+          <div class="stat-val">${escapeHtml(st.total_feedback || 0)}</div>
           <div class="stat-lbl">Agent Corrections</div>
         </div>
       `;
@@ -308,12 +360,12 @@ DASHBOARD_HTML = """<!DOCTYPE html>
       if (lb.length) {
         const rows = lb.map(r => `
           <tr>
-            <td>${r.task}</td>
-            <td>${r.model_name}</td>
-            <td>${r.val_macro_f1}</td>
-            <td>${r.test_macro_f1}</td>
-            <td>${r.val_latency_p95_ms} ms</td>
-            <td>${r.model_size_mb} MB</td>
+            <td>${escapeHtml(r.task)}</td>
+            <td>${escapeHtml(r.model_name)}</td>
+            <td>${escapeHtml(r.val_macro_f1)}</td>
+            <td>${escapeHtml(r.test_macro_f1)}</td>
+            <td>${escapeHtml(r.val_latency_p95_ms)} ms</td>
+            <td>${escapeHtml(r.model_size_mb)} MB</td>
             <td>${r.is_champion ? '<span class="badge ok">Champion</span>' : ''}</td>
           </tr>`).join('');
         document.getElementById('modelTable').innerHTML = `

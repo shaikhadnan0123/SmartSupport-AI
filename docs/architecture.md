@@ -20,8 +20,9 @@ flowchart LR
         MLF --> GATE["Promotion Gate\nmacro-F1, high-priority recall,\np95 latency, model size"]
     end
 
-    subgraph Serve["3. Production FastAPI Service (Docker / Azure Container Apps)"]
-        CLIENT["Support Portal / Dashboard / CSV"] --> API["FastAPI (/predict, /predict/batch, /feedback)\nAPI Key + Rate Limit + Pydantic"]
+    subgraph Serve["3. Serving Layers (Enterprise FastAPI + Public Streamlit Demo)"]
+        CLIENT["Operations UI / REST Clients / CSV"] --> API["FastAPI (/predict, /predict/batch, /predict/csv, /feedback)\nAPI Key + Admin Auth + Rate Limit + Structured Errors"]
+        ST["Streamlit Cloud Public Demo\n(streamlit_app.py -> Pinned HF Revision + SHA-256)"] --> PII
         GATE --> API
         API --> PII["PII Redaction & Enrichment\n(Azure AI Language F0 or Local Fallback)"]
         PII --> SLA["Rule-Based SLA Risk Scorer\n(Transparent, zero fake ML)"]
@@ -34,9 +35,9 @@ flowchart LR
 
 ## Request Lifecycle (`POST /predict`)
 
-1. **Validation & Security:** Pydantic validates `subject`, `body`, and `ticket_age_hours`; optional `X-API-Key` and per-client sliding-window rate limiter check the caller.
-2. **Model Inference:** Active `@champion` models predict `queue` and `priority` plus calibrated/softmax confidence probabilities.
-3. **Human-Review Gate:** Any prediction with `queue_confidence < 0.60` or `priority_confidence < 0.60` sets `needs_human_review = true` with explicit reasons.
+1. **Validation & Security:** Pydantic validates `subject`, `body`, and `ticket_age_hours`; `X-API-Key` (`SMARTSUPPORT_API_KEY` optional for public demo), separate `SMARTSUPPORT_ADMIN_KEY` for `/metrics/summary`, `/model-info`, `/feedback/export`, and per-client sliding-window rate limiting protect every route.
+2. **Model Inference:** Active `@champion` models predict `queue` and `priority` plus calibrated confidence probabilities.
+3. **Human-Review Gate:** Any prediction with `queue_confidence < 0.45` or `priority_confidence < 0.52` sets `needs_human_review = true` with explicit reasons.
 4. **PII Redaction Before Logging:** Azure AI Language (`USE_AZURE_LANGUAGE=true`) or the deterministic local redactor masks emails, phones, IPs, and account numbers **before** writing to SQLite/PostgreSQL or application logs.
 5. **Sentiment, Key Phrases & Rule-Based SLA:** Extracts tone and key phrases, then computes explainable SLA risk (`risk_score`, `risk_level`, `target_response_hours`) from priority, queue sensitivity, age, and sentiment.
 6. **Traceability & Feedback Loop:** Every response returns a `prediction_id` and `queue_model_version` / `priority_model_version`; agents submit corrections via `POST /feedback` for retraining capture.
